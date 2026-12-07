@@ -5,8 +5,9 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>com.collins.platform</groupId>
-        <artifactId>payments-platform</artifactId>
+        <artifactId>fincore</artifactId>
         <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
     </parent>
     <artifactId>pricing-service</artifactId>
     <name>pricing-service</name>
