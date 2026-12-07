@@ -4,3 +4,8 @@
 *.iml
 docs/
 deploy/
+# Frontend is not part of the Java service images
+frontend/
+**/node_modules/
+**/.next/
+tmpclaude-*
