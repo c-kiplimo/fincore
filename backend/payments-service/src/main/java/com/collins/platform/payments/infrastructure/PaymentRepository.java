@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,11 @@ public class PaymentRepository {
             rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant());
 
     public record Dispute(String id, String paymentId, long amountMinor, long feeMinor, String status, String reason) {
+    }
+
+    /** A dispute joined with its payment, for listing. */
+    public record DisputeView(String id, String paymentId, String merchantId, long amountMinor, long feeMinor,
+                              String currency, String status, String reason, Instant createdAt, Instant resolvedAt) {
     }
 
     public record Refund(String id, String paymentId, long amountMinor, String reason, String ledgerTxnId) {
@@ -47,6 +53,25 @@ public class PaymentRepository {
     public Optional<PaymentIntent> find(String id, boolean forUpdate) {
         return jdbc.query("select * from payment_intents where id = :id" + (forUpdate ? " for update" : ""), Map.of("id", id), INTENT)
                 .stream().findFirst();
+    }
+
+    /** Most recent intents across all merchants (platform operators). */
+    public List<PaymentIntent> recent(int limit) {
+        return jdbc.query("select * from payment_intents order by created_at desc limit :l", Map.of("l", limit), INTENT);
+    }
+
+    /** Disputes, newest first; merchantId and status are optional filters. */
+    public List<DisputeView> disputes(String merchantId, String status, int limit) {
+        return jdbc.query("""
+                select d.*, p.merchant_id, p.currency from disputes d join payment_intents p on p.id = d.payment_id
+                where (cast(:m as varchar) is null or p.merchant_id = :m)
+                  and (cast(:s as varchar) is null or d.status = :s)
+                order by d.opened_at desc limit :l
+                """, new MapSqlParameterSource().addValue("m", merchantId).addValue("s", status).addValue("l", limit),
+                (rs, i) -> new DisputeView(rs.getString("id"), rs.getString("payment_id"), rs.getString("merchant_id"),
+                        rs.getLong("amount_minor"), rs.getLong("fee_minor"), rs.getString("currency"), rs.getString("status"),
+                        rs.getString("reason"), rs.getTimestamp("opened_at").toInstant(),
+                        rs.getTimestamp("resolved_at") == null ? null : rs.getTimestamp("resolved_at").toInstant()));
     }
 
     public List<PaymentIntent> byMerchant(String merchantId, int limit) {
@@ -112,6 +137,11 @@ public class PaymentRepository {
     }
 
     public List<Map<String, Object>> settlements(String entityId) {
-        return jdbc.queryForList("select * from settlement_batches where entity_id = :e order by created_at desc", Map.of("e", entityId));
+        return jdbc.queryForList("""
+                select batch_id as "batchId", entity_id as "entityId", currency, settled_on as "settledOn",
+                       gross_minor as "grossMinor", fees_minor as "feesMinor", net_minor as "netMinor",
+                       line_count as "lineCount", ledger_txn_id as "ledgerTxnId", created_at as "createdAt"
+                from settlement_batches where entity_id = :e order by created_at desc limit 200
+                """, Map.of("e", entityId));
     }
 }

@@ -4,13 +4,20 @@
 # Every scenario is followed by the same check: the books must still balance.
 set -euo pipefail
 GW="${GATEWAY:-http://localhost:8080}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-admin@fincore.test}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-Admin-pass-2026}"
 TODAY=$(date +%F)
+
+# Back-office scenarios run as the platform administrator (bootstrapped from BOOTSTRAP_ADMIN_* in docker-compose).
+TOKEN=$(curl -sS -f -X POST "$GW/v1/auth/login" -H 'Content-Type: application/json'   -d "{\"payload\":{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}}" | jq -r .payload.accessToken)
+[[ -n "$TOKEN" && "$TOKEN" != "null" ]] || { echo "Could not sign in as $ADMIN_EMAIL"; exit 1; }
+AUTH="Authorization: Bearer $TOKEN"
 
 post() { # path json [idempotency-key]
   local key="${3:-$(uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid)}"
-  curl -sS -f -X POST "$GW$1" -H 'Content-Type: application/json' -H "Idempotency-Key: $key" -d "{\"payload\": $2}"
+  curl -sS -f -X POST "$GW$1" -H "$AUTH" -H 'Content-Type: application/json' -H "Idempotency-Key: $key" -d "{\"payload\": $2}"
 }
-get() { curl -sS -f "$GW$1"; }
+get() { curl -sS -f -H "$AUTH" "$GW$1"; }
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
 assert_books() {

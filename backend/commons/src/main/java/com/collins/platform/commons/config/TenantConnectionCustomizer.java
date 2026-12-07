@@ -63,13 +63,14 @@ public class TenantConnectionCustomizer {
     }
 
     /**
-     * Sets a PostgreSQL session variable using SET LOCAL.
-     * SET LOCAL ensures the variable is transaction-scoped (reset after commit/rollback).
+     * Sets a transaction-scoped PostgreSQL setting (reset after commit/rollback).
+     * {@code SET LOCAL} cannot take bind parameters, so use {@code set_config(name, value, is_local => true)},
+     * which is equivalent and keeps both name and value out of the SQL text.
      */
     private static void setSessionVariable(Connection connection, String name, String value) throws SQLException {
-        String sql = String.format("SET LOCAL %s = ?", name);
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
-            stmt.setString(1, value);
+        try (PreparedStatement stmt = connection.prepareStatement("select set_config(?, ?, true)")) {
+            stmt.setString(1, name);
+            stmt.setString(2, value);
             stmt.execute();
         }
     }

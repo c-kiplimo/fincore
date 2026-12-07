@@ -114,7 +114,7 @@ public class LedgerRepository {
         Map<String, Object> row = jdbc.queryForMap("""
                 select coalesce(sum(b.posted_net), 0) as posted, coalesce(sum(b.pending_net), 0) as pending
                 from ledger_accounts la join account_balances b on b.account_id = la.id
-                where la.entity_id = :e and la.currency = :c and """ + filter,
+                where la.entity_id = :e and la.currency = :c and\s""" + filter,
                 Map.of("e", entityId, "c", currency, "a", account));
         long posted = ((Number) row.get("posted")).longValue();
         long pending = ((Number) row.get("pending")).longValue();

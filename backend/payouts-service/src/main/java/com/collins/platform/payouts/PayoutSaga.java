@@ -165,6 +165,14 @@ public class PayoutSaga {
         return repo.find(id).orElseThrow(() -> new NotFoundException("Payout", id));
     }
 
+    public List<Payout> recent() {
+        return repo.recent(200);
+    }
+
+    public long[] paidTotals() {
+        return repo.paidTotals();
+    }
+
     public List<Payout> byBeneficiary(String beneficiaryId) {
         return repo.byBeneficiary(beneficiaryId);
     }

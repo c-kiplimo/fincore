@@ -42,6 +42,7 @@ spec:
             - { name: http, containerPort: 8087 }
           envFrom:
             - configMapRef: { name: platform-config }
+            - secretRef: { name: platform-auth }
             - secretRef: { name: platform-db }
             - secretRef: { name: platform-ai }
           env:
@@ -89,6 +90,7 @@ spec:
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef: { name: platform-config }
+            - secretRef: { name: platform-auth }
             - secretRef: { name: platform-db }
           env:
             - { name: DB_URL, value: "jdbc:postgresql://postgres:5432/reconciliation_db" }

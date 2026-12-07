@@ -22,11 +22,11 @@ spring:
         - id: payments
           uri: ${PAYMENTS_URL:http://localhost:8083}
           predicates:
-            - Path=/v1/payment-intents/**,/v1/disputes/**,/v1/settlements/**
+            - Path=/v1/payment-intents/**,/v1/disputes/**,/v1/settlements/**,/v1/reports/**,/v1/admin/metrics
         - id: accounts
           uri: ${ACCOUNTS_URL:http://localhost:8084}
           predicates:
-            - Path=/v1/merchants/**,/v1/reserves/**,/v1/individuals/**,/v1/wallets/**,/v1/transfers/**,/v1/conversions/**,/v1/wallet-payments/**,/v1/merchant-disbursements/**
+            - Path=/v1/profile/**,/v1/api-keys/**,/v1/webhooks/**,/v1/admin/merchants/**,/v1/merchants/**,/v1/reserves/**,/v1/individuals/**,/v1/wallets/**,/v1/transfers/**,/v1/conversions/**,/v1/wallet-payments/**,/v1/merchant-disbursements/**
         - id: payouts
           uri: ${PAYOUTS_URL:http://localhost:8085}
           predicates:
@@ -39,15 +39,14 @@ spring:
           uri: ${RECONCILIATION_URL:http://localhost:8087}
           predicates:
             - Path=/v1/reconciliation-runs/**,/v1/statement-lines/**,/v1/safeguarding/**
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8180/realms/platform}
 
 gateway:
   security:
-    enabled: ${GATEWAY_SECURITY_ENABLED:false}
+    enabled: ${GATEWAY_SECURITY_ENABLED:true}
+    # Shared with accounts-service, which signs the tokens. Override JWT_SECRET in every real environment.
+    jwt-secret: ${JWT_SECRET:change-this-to-a-very-long-secret-key-for-production-use-minimum-256-bits}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,http://localhost:3002}
   rate-limit:
     type: ${RATE_LIMIT_TYPE:memory}  # memory (default) or redis (production)
     requests-per-second: ${RATE_LIMIT_RPS:50}
@@ -62,3 +61,6 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    redis:
+      enabled: false

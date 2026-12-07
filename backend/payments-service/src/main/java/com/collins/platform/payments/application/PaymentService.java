@@ -256,6 +256,14 @@ public class PaymentService {
         return repo.byMerchant(merchantId, 100);
     }
 
+    public List<PaymentIntent> recent() {
+        return repo.recent(200);
+    }
+
+    public List<PaymentRepository.DisputeView> disputes(String merchantId, String status) {
+        return repo.disputes(merchantId, status, 200);
+    }
+
     public List<Refund> refunds(String paymentId) {
         return repo.refunds(paymentId);
     }

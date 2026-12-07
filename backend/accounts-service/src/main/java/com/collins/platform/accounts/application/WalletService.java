@@ -25,7 +25,7 @@ import java.util.List;
 public class WalletService {
 
     public record WalletView(String walletId, String individualId, String entityId, String currency, String kind,
-                             String ledgerAccount, Long availableMinor) {
+                             String ledgerAccount, String status, Long availableMinor) {
     }
 
     private final AccountsRepository repo;
@@ -199,6 +199,6 @@ public class WalletService {
 
     private WalletView view(Wallet w) {
         long available = ledger.balance(w.entityId(), w.ledgerAccount(), w.currency()).availableMinor();
-        return new WalletView(w.walletId(), w.individualId(), w.entityId(), w.currency(), w.kind(), w.ledgerAccount(), available);
+        return new WalletView(w.walletId(), w.individualId(), w.entityId(), w.currency(), w.kind(), w.ledgerAccount(), w.status(), available);
     }
 }

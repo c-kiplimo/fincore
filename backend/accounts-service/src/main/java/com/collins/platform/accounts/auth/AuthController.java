@@ -4,6 +4,8 @@ import com.collins.platform.accounts.auth.AuthenticationService.LoginResult;
 import com.collins.platform.accounts.auth.AuthenticationService.UserProfile;
 import com.collins.platform.commons.api.ApiRequest;
 import com.collins.platform.commons.api.ApiResponse;
+import com.collins.platform.commons.exception.PlatformException;
+import io.jsonwebtoken.JwtException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -20,7 +22,8 @@ public class AuthController {
             @NotBlank @Size(min = 8) String password,
             @NotBlank String name,
             @NotBlank String role, // ADMIN, MERCHANT, CUSTOMER
-            @NotBlank String tenantId
+            @NotBlank String tenantId,
+            String partyId // merchant id (MERCHANT) or individual id (CUSTOMER); null for ADMIN
     ) {
     }
 
@@ -36,6 +39,7 @@ public class AuthController {
             String name,
             String role,
             String tenantId,
+            String partyId,
             String accessToken,
             String refreshToken,
             long expiresIn
@@ -47,24 +51,33 @@ public class AuthController {
             String email,
             String name,
             String role,
-            String tenantId
+            String tenantId,
+            String partyId
     ) {
     }
 
     private final AuthenticationService authService;
+    private final JwtService jwtService;
 
-    public AuthController(AuthenticationService authService) {
+    public AuthController(AuthenticationService authService, JwtService jwtService) {
         this.authService = authService;
+        this.jwtService = jwtService;
+    }
+
+    static class UnauthorizedException extends PlatformException {
+        UnauthorizedException(String message) {
+            super("UNAUTHORIZED", message, 401);
+        }
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<UserProfileResponse> register(@Valid @RequestBody ApiRequest<RegisterRequest> request) {
         RegisterRequest req = request.payload();
-        UserProfile profile = authService.register(req.email(), req.password(), req.name(), req.role(), req.tenantId());
+        UserProfile profile = authService.register(req.email(), req.password(), req.name(), req.role(), req.tenantId(), req.partyId());
 
         UserProfileResponse response = new UserProfileResponse(
-                profile.id(), profile.email(), profile.name(), profile.role(), profile.tenantId()
+                profile.id(), profile.email(), profile.name(), profile.role(), profile.tenantId(), profile.partyId()
         );
 
         return ApiResponse.ok(response);
@@ -81,6 +94,7 @@ public class AuthController {
                 result.name(),
                 result.role(),
                 result.tenantId(),
+                result.partyId(),
                 result.accessToken(),
                 result.refreshToken(),
                 result.expiresIn()
@@ -90,11 +104,21 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public ApiResponse<UserProfileResponse> getCurrentUser(@RequestHeader("X-User-Id") String userId) {
+    public ApiResponse<UserProfileResponse> getCurrentUser(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            throw new UnauthorizedException("Missing bearer token");
+        }
+        String userId;
+        try {
+            userId = jwtService.verifyAccessToken(authorization.substring("Bearer ".length()));
+        } catch (JwtException e) {
+            throw new UnauthorizedException("Invalid or expired token");
+        }
         UserProfile profile = authService.getProfile(userId);
 
         UserProfileResponse response = new UserProfileResponse(
-                profile.id(), profile.email(), profile.name(), profile.role(), profile.tenantId()
+                profile.id(), profile.email(), profile.name(), profile.role(), profile.tenantId(), profile.partyId()
         );
 
         return ApiResponse.ok(response);

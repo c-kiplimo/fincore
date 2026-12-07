@@ -76,6 +76,9 @@ public class EdgeFilters implements GlobalFilter, Ordered {
         final String finalRequestId = requestId;
         final String finalVersion = version;
         ServerHttpRequest mutatedRequest = request.mutate()
+            // Identity comes only from the verified bearer token; never trust caller-supplied identity headers.
+            .headers(h -> h.keySet().removeIf(name -> name.toLowerCase().startsWith("x-user-")
+                    || name.equalsIgnoreCase("X-Merchant-Id") || name.equalsIgnoreCase("X-Individual-Id")))
             .header(HEADER_REQUEST_ID, finalRequestId)
             .header(HEADER_PLATFORM_VERSION, finalVersion)
             .build();
