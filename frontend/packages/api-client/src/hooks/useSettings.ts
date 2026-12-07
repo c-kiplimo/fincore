@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient, type UseQueryOptions, type UseMutationOptions } from '@tanstack/react-query';
-import type { UserProfile, UpdateProfileRequest, ApiKey, CreateApiKeyRequest, CreateApiKeyResponse, WebhookConfig, UpdateWebhookRequest, WebhookEvent } from '@fincore/types';
+import type { UserProfile, UpdateProfileRequest, ApiKey, CreateApiKeyRequest, CreateApiKeyResponse, WebhookConfig, UpdateWebhookRequest, WebhookEvent, ChangePasswordRequest } from '@fincore/types';
 import type { SettingsApi } from '../settings';
 
 export const settingsKeys = {
@@ -104,17 +104,31 @@ export function useUpdateWebhookConfig(
 
 export function useTestWebhook(
   api: SettingsApi,
-  options?: UseMutationOptions<void, Error, void>
+  options?: UseMutationOptions<WebhookEvent, Error, void>
 ) {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => api.testWebhook(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['settings', 'webhook-events'] });
+    },
+    ...options,
+  });
+}
+
+export function useChangePassword(
+  api: SettingsApi,
+  options?: UseMutationOptions<void, Error, ChangePasswordRequest>
+) {
+  return useMutation({
+    mutationFn: (data: ChangePasswordRequest) => api.changePassword(data),
     ...options,
   });
 }
 
 export function useWebhookEvents(
   api: SettingsApi,
-  params?: { page?: number; pageSize?: number },
+  params?: { limit?: number },
   options?: Omit<UseQueryOptions<WebhookEvent[]>, 'queryKey' | 'queryFn'>
 ) {
   return useQuery({

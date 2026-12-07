@@ -2,9 +2,8 @@ import type { AxiosInstance } from 'axios';
 import type {
   Payout,
   CreatePayoutRequest,
-  PaginatedResponse,
 } from '@fincore/types';
-import { withIdempotency } from './client';
+import { withIdempotency, paginate } from './client';
 
 export interface ListPayoutsParams {
   page?: number;
@@ -26,7 +25,7 @@ export class PayoutsApi {
   async createPayout(data: CreatePayoutRequest): Promise<Payout> {
     const response = await this.client.post<Payout>(
       '/v1/payouts',
-      data,
+      { payload: data },
       withIdempotency()
     );
     return response.data;
@@ -42,15 +41,17 @@ export class PayoutsApi {
 
   /**
    * List payouts with pagination
+   * Transforms response.data to response.items for component compatibility
    */
   async listPayouts(
     params?: ListPayoutsParams
-  ): Promise<PaginatedResponse<Payout>> {
-    const response = await this.client.get<PaginatedResponse<Payout>>(
-      '/v1/payouts',
-      { params }
-    );
-    return response.data;
+  ): Promise<{ items: Payout[]; meta: any }> {
+    const { page, pageSize, status, beneficiaryId } = params ?? {};
+    // The backend lists every payout for a beneficiary; filter and page on the client.
+    const response = await this.client.get<Payout[]>('/v1/payouts', { params: { beneficiaryId } });
+    const items = (response.data ?? []).filter((p) => !status || p.status === status);
+    const paged = paginate(items, page, pageSize);
+    return { items: paged.data, meta: paged.meta };
   }
 
   /**

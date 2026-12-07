@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { SessionProvider } from 'next-auth/react';
 import { useState } from 'react';
 import { Toaster } from '@fincore/ui';
 
@@ -12,7 +13,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 5 * 60 * 1000, // 5 minutes
-            retry: 2,
+            // 4xx responses won't change on retry, so fail fast instead of backing off.
+            retry: (failureCount, error) => {
+              const status = (error as { response?: { status?: number } }).response?.status;
+              if (status && status >= 400 && status < 500) return false;
+              return failureCount < 2;
+            },
             refetchOnWindowFocus: false,
           },
           mutations: {
@@ -23,10 +29,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-      <Toaster />
-      <ReactQueryDevtools initialIsOpen={false} />
-    </QueryClientProvider>
+    <SessionProvider>
+      <QueryClientProvider client={queryClient}>
+        {children}
+        <Toaster />
+        <ReactQueryDevtools initialIsOpen={false} />
+      </QueryClientProvider>
+    </SessionProvider>
   );
 }

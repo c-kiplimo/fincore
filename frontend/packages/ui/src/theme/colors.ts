@@ -59,11 +59,32 @@ export type Color = typeof colors;
  * Tailwind CSS Custom Colors Configuration
  * Use this in tailwind.config.ts
  */
+/**
+ * Tailwind colour tokens shared by every app.
+ *
+ * - `brand`: deep emerald scale. Solid buttons use brand-700 so white text meets WCAG AA (4.5:1).
+ * - `platform-green*` / `platform-ink` / `canvas` remain as aliases for older class names.
+ */
+export const brand = {
+  50: '#ECFDF5',
+  100: '#D1FAE5',
+  200: '#A7F3D0',
+  300: '#6EE7B7',
+  400: '#34D399',
+  500: '#10B981',
+  600: '#059669',
+  700: '#047857',
+  800: '#065F46',
+  900: '#064E3B',
+  950: '#022C22',
+} as const;
+
 export const tailwindColors = {
-  'platform-green': colors.platformGreen,
-  'platform-green-dark': colors.platformGreenDark,
-  'platform-ink': colors.platformInk,
-  'canvas': colors.canvas,
+  brand,
+  'platform-green': brand[600],
+  'platform-green-dark': brand[700],
+  'platform-ink': '#0F172A',
+  canvas: '#F6F7F9',
   'semantic-success': colors.success,
   'semantic-warning': colors.warning,
   'semantic-error': colors.error,

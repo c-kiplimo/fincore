@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  transpilePackages: ['@payments-platform/ui', '@payments-platform/api-client', '@payments-platform/types'],
+  transpilePackages: ['@fincore/ui', '@fincore/api-client', '@fincore/types', '@fincore/utils'],
   experimental: {
     serverActions: {
       bodySizeLimit: '2mb',

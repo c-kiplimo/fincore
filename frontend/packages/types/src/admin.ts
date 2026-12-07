@@ -3,13 +3,17 @@
  */
 
 export interface PlatformMetrics {
-  totalRevenue: number;
+  totalRevenueMinor: number;
+  currency: string;
   totalTransactions: number;
   activeMerchants: number;
-  activeCustomers: number;
+  totalMerchants: number;
+  totalPayoutsMinor: number;
+  totalDisputes: number;
   successRate: number;
-  averageTransactionValue: number;
-  chartData: ChartDataPoint[];
+  averageTransactionValue?: number;
+  platformFeesMinor?: number;
+  chartData?: ChartDataPoint[];
 }
 
 export interface ChartDataPoint {
@@ -20,9 +24,9 @@ export interface ChartDataPoint {
 
 export interface SystemHealth {
   services: ServiceStatus[];
-  kafka: KafkaStatus;
-  database: DatabaseStatus;
-  outbox: OutboxStatus;
+  kafka?: KafkaStatus;
+  database?: DatabaseStatus;
+  outbox?: OutboxStatus;
   overallStatus: 'HEALTHY' | 'DEGRADED' | 'DOWN';
 }
 
@@ -66,19 +70,36 @@ export interface MerchantListItem {
   name: string;
   country: string;
   status: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE';
+  entityId?: string;
+  settlementCurrency?: string;
+  /** Captured volume in minor units of the settlement currency. */
   totalRevenue: number;
   transactionCount: number;
   createdAt: string;
 }
 
+/** A network settlement batch: what the card network paid out for one currency and day. */
 export interface SettlementBatch {
-  id: string;
+  batchId: string;
   entityId: string;
-  batchNumber: number;
-  totalAmountMinor: number;
   currency: string;
-  transactionCount: number;
-  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+  settledOn: string;
+  grossMinor: number;
+  feesMinor: number;
+  netMinor: number;
+  lineCount: number;
+  ledgerTxnId?: string | null;
   createdAt: string;
-  completedAt?: string;
+}
+
+export interface SettlementResult {
+  batchId: string;
+  entityId: string;
+  currency: string;
+  date: string;
+  lines: number;
+  grossMinor: number;
+  feesMinor: number;
+  netMinor: number;
+  ledgerTransactionId?: string | null;
 }

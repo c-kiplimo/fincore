@@ -39,9 +39,9 @@ export function TransactionTable({ filters }: TransactionTableProps) {
     { enabled: !!merchantId }
   );
 
-  const transactions = paymentsData?.items || [];
-  const totalPages = paymentsData?.totalPages || 1;
-  const totalItems = paymentsData?.total || 0;
+  const transactions = paymentsData?.data || [];
+  const totalPages = paymentsData?.meta.totalPages || 1;
+  const totalItems = paymentsData?.meta.total || 0;
 
   // Client-side search filtering (if search term provided)
   const filteredTransactions = filters?.search
@@ -53,7 +53,7 @@ export function TransactionTable({ filters }: TransactionTableProps) {
 
   const canRefund = (payment: PaymentIntent): boolean => {
     return payment.status === 'CAPTURED' &&
-           (payment.refundedMinor === 0 || payment.refundedMinor < (payment.capturedMinor || payment.amountMinor));
+           (payment.refundedMinor ?? 0) < (payment.capturedMinor || payment.amountMinor);
   };
 
   if (isLoading) {
@@ -86,7 +86,7 @@ export function TransactionTable({ filters }: TransactionTableProps) {
     return (
       <Card>
         <CardContent className="p-12">
-          <p className="text-sm text-gray-500 text-center">
+          <p className="text-sm text-slate-500 text-center">
             {filters?.search || filters?.status
               ? 'No transactions match your filters.'
               : 'No transactions yet. Your payments will appear here.'}
@@ -105,50 +105,50 @@ export function TransactionTable({ filters }: TransactionTableProps) {
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="border-b border-gray-200 bg-gray-50">
+              <thead className="border-b border-slate-200 bg-slate-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
                     Transaction ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
                     Description
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
                     Amount
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
                     Date
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-slate-200">
                 {filteredTransactions.map((txn) => (
                   <tr
                     key={txn.id}
-                    className="hover:bg-gray-50"
+                    className="hover:bg-slate-50"
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-mono font-medium text-gray-900">
+                      <div className="text-sm font-mono font-medium text-slate-900">
                         {txn.id}
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900">{txn.description || 'Payment'}</div>
-                      <div className="text-sm text-gray-500">{txn.method || 'N/A'}</div>
+                      <div className="text-sm text-slate-900">{txn.description || 'Payment'}</div>
+                      <div className="text-sm text-slate-500">{txn.method || 'N/A'}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">
+                      <div className="text-sm font-medium text-slate-900">
                         {formatCurrency(txn.amountMinor, txn.currency)}
                       </div>
-                      {txn.refundedMinor > 0 && (
+                      {(txn.refundedMinor ?? 0) > 0 && (
                         <div className="text-xs text-red-600">
-                          Refunded: {formatCurrency(txn.refundedMinor, txn.currency)}
+                          Refunded: {formatCurrency(txn.refundedMinor ?? 0, txn.currency)}
                         </div>
                       )}
                     </td>
@@ -158,7 +158,7 @@ export function TransactionTable({ filters }: TransactionTableProps) {
                       </Badge>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-500">
+                      <div className="text-sm text-slate-500">
                         {formatDateTime(txn.createdAt)}
                       </div>
                     </td>
@@ -180,7 +180,7 @@ export function TransactionTable({ filters }: TransactionTableProps) {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between border-t border-gray-200 bg-white px-6 py-4">
+          <div className="flex items-center justify-between border-t border-slate-200 bg-white px-6 py-4">
             <div className="flex-1 flex justify-between sm:hidden">
               <Button
                 variant="outline"
@@ -201,7 +201,7 @@ export function TransactionTable({ filters }: TransactionTableProps) {
             </div>
             <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm text-gray-700">
+                <p className="text-sm text-slate-700">
                   Showing <span className="font-medium">{startItem}</span> to{' '}
                   <span className="font-medium">{endItem}</span> of{' '}
                   <span className="font-medium">{totalItems}</span> results

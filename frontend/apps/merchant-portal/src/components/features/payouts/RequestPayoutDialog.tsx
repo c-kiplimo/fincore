@@ -15,6 +15,7 @@ import {
 import { useCreatePayout, useMerchantBalances } from '@fincore/api-client/hooks';
 import { payoutsApi, merchantsApi } from '@/lib/api';
 import { formatCurrency } from '@fincore/utils';
+import { BeneficiaryType, DestinationType } from '@fincore/types';
 import { toast } from 'sonner';
 
 interface RequestPayoutDialogProps {
@@ -67,12 +68,12 @@ export function RequestPayoutDialog({ open, onClose }: RequestPayoutDialogProps)
     }
 
     createPayoutMutation.mutate({
-      data: {
-        merchantId,
-        amountMinor: Math.round(parseFloat(amount) * 100),
-        currency,
-        destinationType: 'BANK', // Default to bank
-      },
+      beneficiaryType: BeneficiaryType.MERCHANT,
+      beneficiaryId: merchantId,
+      amountMinor: Math.round(parseFloat(amount) * 100),
+      currency,
+      destinationType: DestinationType.BANK,
+      destinationAccount: 'default-bank-account', // TODO: Allow merchant to select bank account from settings
     });
   };
 
@@ -97,19 +98,19 @@ export function RequestPayoutDialog({ open, onClose }: RequestPayoutDialogProps)
         <div className="space-y-4 py-4">
           <div className="space-y-2 pb-4 border-b">
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Available Balance:</span>
-              <span className="font-semibold text-platform-green">
+              <span className="text-slate-600">Available Balance:</span>
+              <span className="font-semibold text-brand-700">
                 {formatCurrency(balances.availableForPayoutMinor, currency)}
               </span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Pending Settlement:</span>
+              <span className="text-slate-600">Pending Settlement:</span>
               <span className="font-medium">
                 {formatCurrency(balances.payableMinor, currency)}
               </span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Reserve:</span>
+              <span className="text-slate-600">Reserve:</span>
               <span className="font-medium">
                 {formatCurrency(balances.reserveMinor, currency)}
               </span>
@@ -117,7 +118,7 @@ export function RequestPayoutDialog({ open, onClose }: RequestPayoutDialogProps)
           </div>
 
           <div>
-            <label htmlFor="amount" className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label htmlFor="amount" className="block text-sm font-medium text-slate-700 mb-1.5">
               Payout Amount ({currency})
             </label>
             <div className="flex gap-2">
@@ -139,20 +140,20 @@ export function RequestPayoutDialog({ open, onClose }: RequestPayoutDialogProps)
                 Max
               </Button>
             </div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               Minimum payout: {formatCurrency(1000, currency)}
             </p>
           </div>
 
           {amount && parseFloat(amount) > 0 && (
-            <div className="space-y-2 p-3 bg-gray-50 rounded-lg">
+            <div className="space-y-2 p-3 bg-slate-50 rounded-lg">
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Payout Amount:</span>
+                <span className="text-slate-600">Payout Amount:</span>
                 <span className="font-medium">{currency} {parseFloat(amount).toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Processing Fee (0.5%):</span>
-                <span className="font-medium text-gray-600">
+                <span className="text-slate-600">Processing Fee (0.5%):</span>
+                <span className="font-medium text-slate-600">
                   {currency} {estimatedFee.toFixed(2)}
                 </span>
               </div>

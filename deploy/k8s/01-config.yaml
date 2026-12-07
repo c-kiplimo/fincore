@@ -29,6 +29,18 @@ stringData:
   DB_USER: platform
   DB_PASSWORD: change-me
 ---
+# Shared by accounts-service (signs access tokens) and api-gateway (verifies them). Use 32+ random bytes.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: platform-auth
+  namespace: fincore
+type: Opaque
+stringData:
+  JWT_SECRET: change-me-to-at-least-32-random-bytes-0000000000
+  BOOTSTRAP_ADMIN_EMAIL: admin@example.com
+  BOOTSTRAP_ADMIN_PASSWORD: change-me-immediately
+---
 apiVersion: v1
 kind: Secret
 metadata:

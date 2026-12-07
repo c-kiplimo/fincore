@@ -2,6 +2,8 @@ import NextAuth, { DefaultSession } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 
 // Extend the built-in session type
+import type {} from 'next-auth/jwt';
+
 declare module 'next-auth' {
   interface Session {
     user: {
@@ -17,6 +19,7 @@ declare module 'next-auth' {
     individualId: string;
     role: string;
     accessToken: string;
+    accessTokenExpires: number;
   }
 }
 
@@ -26,6 +29,7 @@ declare module 'next-auth/jwt' {
     individualId: string;
     role: string;
     accessToken: string;
+    accessTokenExpires: number;
   }
 }
 
@@ -42,44 +46,47 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           throw new Error('Email and password are required');
         }
 
-        try {
-          // Call backend auth endpoint
-          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/v1/auth/login', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              email: credentials.email,
-              password: credentials.password,
-            }),
-          });
+        const res = await fetch(`${process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/v1/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ payload: { email: credentials.email, password: credentials.password } }),
+        });
 
-          if (!res.ok) {
-            const error = await res.json();
-            throw new Error(error.message || 'Invalid credentials');
-          }
-
-          const user = await res.json();
-
-          // Validate that this is a customer user
-          if (user.role !== 'customer') {
-            throw new Error('Access denied. Customer credentials required.');
-          }
-
-          // Return user object with required fields
-          return {
-            id: user.id,
-            email: user.email,
-            name: user.name,
-            individualId: user.individualId,
-            role: user.role,
-            accessToken: user.accessToken,
-          };
-        } catch (error: any) {
-          console.error('Auth error:', error);
-          throw new Error(error.message || 'Authentication failed');
+        // Every backend response is a { meta, payload } envelope.
+        const body = await res.json().catch(() => null);
+        if (!res.ok || !body?.payload) {
+          // Wrong email/password: returning null makes NextAuth report CredentialsSignin.
+          return null;
         }
+
+        const user = body.payload as {
+          userId: string;
+          email: string;
+          name: string;
+          role: string;
+          partyId?: string | null;
+          accessToken: string;
+          expiresIn?: number;
+        };
+
+        if (user.role !== 'CUSTOMER') {
+          throw new Error('Access denied. Customer credentials required.');
+        }
+
+        if (!user.partyId) {
+          throw new Error('This login is not linked to a customer account.');
+        }
+
+        return {
+          id: user.userId,
+          email: user.email,
+          name: user.name,
+          individualId: user.partyId,
+          role: user.role,
+          accessToken: user.accessToken,
+          // The session must not outlive the backend token, or every API call would fail with 401.
+          accessTokenExpires: Date.now() + (user.expiresIn ?? 3600) * 1000,
+        };
       },
     }),
   ],
@@ -91,6 +98,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.individualId = user.individualId;
         token.role = user.role;
         token.accessToken = user.accessToken;
+        token.accessTokenExpires = user.accessTokenExpires;
+      }
+      if (token.accessTokenExpires && Date.now() >= token.accessTokenExpires) {
+        // Expired backend token: end the session so the user signs in again.
+        return null;
       }
       return token;
     },
@@ -109,7 +121,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   },
   session: {
     strategy: 'jwt',
-    maxAge: 24 * 60 * 60, // 24 hours
+    maxAge: 60 * 60, // matches the backend access token lifetime
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
 });

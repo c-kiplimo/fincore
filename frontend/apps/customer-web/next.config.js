@@ -1,9 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  transpilePackages: ['@payments-platform/ui', '@payments-platform/types', '@payments-platform/api-client'],
+  transpilePackages: ['@fincore/ui', '@fincore/types', '@fincore/api-client', '@fincore/utils'],
   experimental: {
-    optimizePackageImports: ['@payments-platform/ui'],
+    optimizePackageImports: ['@fincore/ui'],
   },
 };
 

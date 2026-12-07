@@ -6,3 +6,4 @@ export * from './useDisputes';
 export * from './useReports';
 export * from './useSettings';
 export * from './useAdmin';
+export * from './useWebSocket';

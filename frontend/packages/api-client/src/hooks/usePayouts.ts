@@ -35,7 +35,7 @@ export function usePayout(
 export function usePayouts(
   api: PayoutsApi,
   params?: any,
-  options?: Omit<UseQueryOptions<any>, 'queryKey' | 'queryFn'>
+  options?: Omit<UseQueryOptions<Awaited<ReturnType<PayoutsApi['listPayouts']>>>, 'queryKey' | 'queryFn'>
 ) {
   return useQuery({
     queryKey: payoutKeys.list(params),

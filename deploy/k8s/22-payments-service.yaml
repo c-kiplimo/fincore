@@ -42,6 +42,7 @@ spec:
             - { name: http, containerPort: 8083 }
           envFrom:
             - configMapRef: { name: platform-config }
+            - secretRef: { name: platform-auth }
             - secretRef: { name: platform-db }
           env:
             - { name: DB_URL, value: "jdbc:postgresql://postgres:5432/payments_db" }
@@ -88,6 +89,7 @@ spec:
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef: { name: platform-config }
+            - secretRef: { name: platform-auth }
             - secretRef: { name: platform-db }
           env:
             - { name: DB_URL, value: "jdbc:postgresql://postgres:5432/payments_db" }

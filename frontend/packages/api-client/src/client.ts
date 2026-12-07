@@ -38,12 +38,23 @@ export function createApiClient(config: ApiClientConfig): AxiosInstance {
     (error) => Promise.reject(error)
   );
 
-  // Response interceptor: Handle errors
+  // Response interceptor: unwrap the platform envelope and normalise errors.
+  // Every backend response is `{ meta, payload }`; callers only want the payload.
   client.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      if (isEnvelope(response.data)) {
+        response.data = response.data.payload;
+      }
+      return response;
+    },
     (error) => {
       if (error.response?.status === 401 && onUnauthorized) {
         onUnauthorized();
+      }
+      const errors = error.response?.data?.meta?.errors;
+      if (Array.isArray(errors) && errors.length > 0) {
+        error.message = errors.map((e: { message?: string }) => e.message).filter(Boolean).join('; ') || error.message;
+        error.code = errors[0].code ?? error.code;
       }
       return Promise.reject(error);
     }
@@ -71,5 +82,25 @@ export function withIdempotency(
       ...config?.headers,
       'Idempotency-Key': generateIdempotencyKey(),
     },
+  };
+}
+
+function isEnvelope(data: unknown): data is { meta: unknown; payload: unknown } {
+  return typeof data === 'object' && data !== null && 'meta' in data && 'payload' in data;
+}
+
+/**
+ * The backend returns full lists; page them client-side so screens keep a paginated shape.
+ */
+export function paginate<T>(
+  items: T[],
+  page = 1,
+  pageSize = 20
+): { data: T[]; meta: { page: number; pageSize: number; total: number; totalPages: number } } {
+  const total = items.length;
+  const start = (page - 1) * pageSize;
+  return {
+    data: items.slice(start, start + pageSize),
+    meta: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
   };
 }

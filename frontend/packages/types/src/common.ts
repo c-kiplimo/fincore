@@ -24,15 +24,20 @@ export interface ApiResponse<T> {
   errors?: ApiError[];
 }
 
+export interface BackendResponse<T> {
+  meta: {
+    timestamp: string;
+    requestId?: string;
+    status: 'SUCCESS' | 'ERROR';
+    path?: string;
+    errors?: ApiError[];
+  };
+  payload: T;
+}
+
 export interface DashboardMetrics {
   todayRevenue: number;
   pendingSettlement: number;
   transactionCount: number;
   successRate: number;
-  chartData: ChartDataPoint[];
-}
-
-export interface ChartDataPoint {
-  date: string;
-  value: number;
 }

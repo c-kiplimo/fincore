@@ -1,15 +1,13 @@
+import type { Metadata } from 'next';
+import { PageHeader } from '@fincore/ui';
 import { WebhookConfig } from '@/components/features/settings/WebhookConfig';
+
+export const metadata: Metadata = { title: 'Webhooks' };
 
 export default function WebhooksPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold">Webhook Configuration</h2>
-        <p className="text-sm text-gray-600">
-          Configure webhook endpoints to receive real-time notifications
-        </p>
-      </div>
-
+    <div>
+      <PageHeader title="Webhooks" description="Get notified on your servers when payments, payouts and disputes change." />
       <WebhookConfig />
     </div>
   );

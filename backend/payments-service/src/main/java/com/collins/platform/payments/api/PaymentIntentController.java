@@ -2,6 +2,7 @@ package com.collins.platform.payments.api;
 
 import com.collins.platform.commons.api.ApiRequest;
 import com.collins.platform.commons.api.ApiResponse;
+import com.collins.platform.commons.security.Access;
 import com.collins.platform.commons.idempotency.IdempotencyService;
 import com.collins.platform.payments.api.dto.CreatePaymentRequest;
 import com.collins.platform.payments.api.dto.RefundRequest;
@@ -42,6 +43,7 @@ public class PaymentIntentController {
     public ApiResponse<PaymentIntent> create(
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody ApiRequest<CreatePaymentRequest> request) {
+        Access.requireMerchant(request.payload().merchantId());
 
         PaymentIntent result = idempotencyService.execute(
             CREATE_PAYMENT,
@@ -55,21 +57,26 @@ public class PaymentIntentController {
 
     @GetMapping("/{id}")
     public ApiResponse<PaymentIntent> get(@PathVariable String id) {
+        requireOwner(id);
         return ApiResponse.ok(paymentService.get(id));
     }
 
     @GetMapping
-    public ApiResponse<List<PaymentIntent>> list(@RequestParam String merchantId) {
-        return ApiResponse.ok(paymentService.byMerchant(merchantId));
+    public ApiResponse<List<PaymentIntent>> list(@RequestParam(required = false) String merchantId) {
+        // Merchants only ever see their own intents; operators may list one merchant or the most recent overall.
+        String scoped = Access.scopeToMerchant(merchantId);
+        return ApiResponse.ok(scoped == null ? paymentService.recent() : paymentService.byMerchant(scoped));
     }
 
     @PostMapping("/{id}/capture")
     public ApiResponse<PaymentIntent> capture(@PathVariable String id) {
+        requireOwner(id);
         return ApiResponse.ok(paymentService.capture(id));
     }
 
     @PostMapping("/{id}/cancel")
     public ApiResponse<PaymentIntent> cancel(@PathVariable String id) {
+        requireOwner(id);
         return ApiResponse.ok(paymentService.cancel(id));
     }
 
@@ -78,6 +85,7 @@ public class PaymentIntentController {
             @PathVariable String id,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody ApiRequest<RefundRequest> request) {
+        requireOwner(id);
 
         PaymentIntent result = idempotencyService.execute(
             refundScope(id),
@@ -91,6 +99,13 @@ public class PaymentIntentController {
 
     @GetMapping("/{id}/refunds")
     public ApiResponse<List<Refund>> getRefunds(@PathVariable String id) {
+        requireOwner(id);
         return ApiResponse.ok(paymentService.refunds(id));
+    }
+
+    private void requireOwner(String paymentId) {
+        if (!Access.isInternal()) {
+            Access.requireMerchant(paymentService.get(paymentId).merchantId());
+        }
     }
 }

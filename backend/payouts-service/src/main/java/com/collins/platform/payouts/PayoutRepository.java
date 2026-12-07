@@ -41,6 +41,16 @@ public class PayoutRepository {
         return jdbc.query("select * from payouts where id = :id", Map.of("id", id), PAYOUT).stream().findFirst();
     }
 
+    public List<Payout> recent(int limit) {
+        return jdbc.query("select * from payouts order by created_at desc limit :l", Map.of("l", limit), PAYOUT);
+    }
+
+    /** Total paid out (status PAID) and the number of such payouts. */
+    public long[] paidTotals() {
+        return jdbc.queryForObject("select coalesce(sum(amount_minor), 0), count(*) from payouts where status = 'PAID'",
+                Map.of(), (rs, i) -> new long[]{rs.getLong(1), rs.getLong(2)});
+    }
+
     public List<Payout> byBeneficiary(String beneficiaryId) {
         return jdbc.query("select * from payouts where beneficiary_id = :b order by created_at desc limit 100", Map.of("b", beneficiaryId), PAYOUT);
     }

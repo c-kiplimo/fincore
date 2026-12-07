@@ -4,9 +4,10 @@ import type {
   SystemHealth,
   MerchantListItem,
   SettlementBatch,
+  SettlementResult,
 } from '@fincore/types';
 
-export interface ListMerchantsParams {
+export interface AdminListMerchantsParams {
   page?: number;
   pageSize?: number;
   status?: string;
@@ -40,7 +41,7 @@ export class AdminApi {
   }
 
   // Merchants Management
-  async listMerchants(params: ListMerchantsParams): Promise<MerchantListItem[]> {
+  async listMerchants(params: AdminListMerchantsParams): Promise<MerchantListItem[]> {
     const response = await this.client.get<MerchantListItem[]>('/v1/admin/merchants', { params });
     return response.data;
   }
@@ -59,18 +60,18 @@ export class AdminApi {
     return response.data;
   }
 
-  async triggerSettlement(entityId: string): Promise<SettlementBatch> {
-    const response = await this.client.post<SettlementBatch>('/v1/settlements', {
-      payload: { entityId },
-    });
+  async triggerSettlement(data: { entityId: string; currency: string; date?: string }): Promise<SettlementResult> {
+    const response = await this.client.post<SettlementResult>('/v1/settlements', { payload: data });
     return response.data;
   }
 
   // System Operations
   async releaseDueReserves(asOf?: string): Promise<{ released: number }> {
-    const response = await this.client.post<{ released: number }>('/v1/reserves/release-due', {
-      params: { asOf },
-    });
+    const response = await this.client.post<{ released: number }>(
+      '/v1/reserves/release-due',
+      {},
+      { params: { asOf } }
+    );
     return response.data;
   }
 }

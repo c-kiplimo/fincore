@@ -1,11 +1,11 @@
 import { useQuery, useMutation, useQueryClient, type UseQueryOptions, type UseMutationOptions } from '@tanstack/react-query';
-import type { PlatformMetrics, SystemHealth, MerchantListItem, SettlementBatch } from '@fincore/types';
-import type { AdminApi, ListMerchantsParams, ListSettlementsParams } from '../admin';
+import type { PlatformMetrics, SystemHealth, MerchantListItem, SettlementBatch, SettlementResult } from '@fincore/types';
+import type { AdminApi, AdminListMerchantsParams, ListSettlementsParams } from '../admin';
 
 export const adminKeys = {
   metrics: (startDate?: string, endDate?: string) => ['admin', 'metrics', startDate, endDate] as const,
   health: ['admin', 'health'] as const,
-  merchants: (params?: ListMerchantsParams) => ['admin', 'merchants', params] as const,
+  merchants: (params?: AdminListMerchantsParams) => ['admin', 'merchants', params] as const,
   settlements: (params?: ListSettlementsParams) => ['admin', 'settlements', params] as const,
 };
 
@@ -36,7 +36,7 @@ export function useSystemHealth(
 
 export function useAdminMerchants(
   api: AdminApi,
-  params?: ListMerchantsParams,
+  params?: AdminListMerchantsParams,
   options?: Omit<UseQueryOptions<MerchantListItem[]>, 'queryKey' | 'queryFn'>
 ) {
   return useQuery({
@@ -90,12 +90,12 @@ export function useSettlements(
 
 export function useTriggerSettlement(
   api: AdminApi,
-  options?: UseMutationOptions<SettlementBatch, Error, string>
+  options?: UseMutationOptions<SettlementResult, Error, { entityId: string; currency: string; date?: string }>
 ) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (entityId: string) => api.triggerSettlement(entityId),
+    mutationFn: (data) => api.triggerSettlement(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'settlements'] });
     },

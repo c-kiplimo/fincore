@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,7 +31,15 @@ public class AccountsRepository {
 
     public record Transfer(String transferId, String transferType, String entityId, String fromRef, String toRef,
                            long amountMinor, String currency, long feeMinor, long taxMinor, Long targetAmountMinor,
-                           String targetCurrency, String quoteId, String ledgerTxnId) {
+                           String targetCurrency, String quoteId, String ledgerTxnId, Instant createdAt) {
+
+        /** A new transfer, stamped now; the stored row keeps the database's created_at. */
+        public Transfer(String transferId, String transferType, String entityId, String fromRef, String toRef,
+                        long amountMinor, String currency, long feeMinor, long taxMinor, Long targetAmountMinor,
+                        String targetCurrency, String quoteId, String ledgerTxnId) {
+            this(transferId, transferType, entityId, fromRef, toRef, amountMinor, currency, feeMinor, taxMinor,
+                    targetAmountMinor, targetCurrency, quoteId, ledgerTxnId, Instant.now());
+        }
     }
 
     private static final RowMapper<Merchant> MERCHANT = (rs, i) -> new Merchant(rs.getString("id"), rs.getString("entity_id"),
@@ -136,6 +145,7 @@ public class AccountsRepository {
                 """, Map.of("r", ref), (rs, i) -> new Transfer(rs.getString("id"), rs.getString("transfer_type"),
                 rs.getString("entity_id"), rs.getString("from_ref"), rs.getString("to_ref"), rs.getLong("amount_minor"),
                 rs.getString("currency"), rs.getLong("fee_minor"), rs.getLong("tax_minor"), (Long) rs.getObject("target_amount_minor"),
-                rs.getString("target_currency"), rs.getString("quote_id"), rs.getString("ledger_txn_id")));
+                rs.getString("target_currency"), rs.getString("quote_id"), rs.getString("ledger_txn_id"),
+                rs.getTimestamp("created_at").toInstant()));
     }
 }

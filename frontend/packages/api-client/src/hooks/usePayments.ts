@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient, type UseQueryOptions, type UseMutationOptions } from '@tanstack/react-query';
-import type { PaymentIntent, CreatePaymentRequest, RefundRequest } from '@fincore/types';
+import type { PaymentIntent, CreatePaymentRequest, RefundRequest, PaginatedResponse } from '@fincore/types';
 import type { PaymentsApi, ListPaymentsParams } from '../payments';
 
 /**
@@ -35,7 +35,7 @@ export function usePayment(
 export function usePayments(
   api: PaymentsApi,
   params?: ListPaymentsParams,
-  options?: Omit<UseQueryOptions<any>, 'queryKey' | 'queryFn'>
+  options?: Omit<UseQueryOptions<PaginatedResponse<PaymentIntent>>, 'queryKey' | 'queryFn'>
 ) {
   return useQuery({
     queryKey: paymentKeys.list(params),

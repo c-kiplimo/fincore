@@ -4,6 +4,7 @@ import com.collins.platform.commons.security.TenantContext;
 import com.collins.platform.commons.security.TenantInfo;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Servlet filter that extracts tenant information from JWT and sets TenantContext.
@@ -41,7 +43,7 @@ public class TenantFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(TenantFilter.class);
 
-    @Value("${jwt.secret:changeme-secret-key-for-development-only}")
+    @Value("${jwt.secret:${JWT_SECRET:change-this-to-a-very-long-secret-key-for-production-use-minimum-256-bits}}")
     private String jwtSecret;
 
     @Override
@@ -56,7 +58,16 @@ public class TenantFilter extends OncePerRequestFilter {
                 // Parse JWT and extract claims
                 Claims claims = parseJwt(jwt);
 
-                if (claims != null) {
+                if (claims == null) {
+                    // A token that is present but invalid must never fall through as an internal call.
+                    reject(response, "Invalid or expired token");
+                    return;
+                }
+                if ("refresh".equals(claims.get("type", String.class))) {
+                    reject(response, "Refresh tokens cannot be used for API calls");
+                    return;
+                }
+                {
                     String userId = claims.getSubject();
                     String role = claims.get("role", String.class);
                     String merchantId = claims.get("merchantId", String.class);
@@ -65,10 +76,12 @@ public class TenantFilter extends OncePerRequestFilter {
                     // Create TenantInfo based on role
                     TenantInfo tenantInfo = createTenantInfo(userId, role, merchantId, individualId);
 
-                    if (tenantInfo != null) {
-                        TenantContext.setTenantInfo(tenantInfo);
-                        log.debug("Set tenant context: {}", tenantInfo);
+                    if (tenantInfo == null) {
+                        reject(response, "Token does not identify a valid platform user");
+                        return;
                     }
+                    TenantContext.setTenantInfo(tenantInfo);
+                    log.debug("Set tenant context: {}", tenantInfo);
                 }
             }
 
@@ -79,6 +92,13 @@ public class TenantFilter extends OncePerRequestFilter {
             // CRITICAL: Always clear context to prevent leakage between requests
             TenantContext.clear();
         }
+    }
+
+    private static void reject(HttpServletResponse response, String message) throws IOException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json");
+        response.getWriter().write("{\"meta\":{\"status\":\"ERROR\",\"errors\":[{\"code\":\"UNAUTHORIZED\",\"message\":\""
+                + message + "\"}]},\"payload\":null}");
     }
 
     /**
@@ -102,9 +122,10 @@ public class TenantFilter extends OncePerRequestFilter {
     private Claims parseJwt(String jwt) {
         try {
             return Jwts.parser()
-                    .setSigningKey(jwtSecret.getBytes())
-                    .parseClaimsJws(jwt)
-                    .getBody();
+                    .verifyWith(Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8)))
+                    .build()
+                    .parseSignedClaims(jwt)
+                    .getPayload();
         } catch (Exception e) {
             log.warn("Failed to parse JWT: {}", e.getMessage());
             return null;

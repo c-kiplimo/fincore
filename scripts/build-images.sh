@@ -11,6 +11,6 @@ for svc in "${SERVICES[@]}"; do
   image="fincore/${svc}:${TAG}"
   [[ -n "$REGISTRY" ]] && image="${REGISTRY}/${image}"
   echo ">> building ${image}"
-  docker build -f "${svc}/Dockerfile" -t "${image}" .
+  docker build -f "backend/${svc}/Dockerfile" -t "${image}" .
   if [[ "${PUSH:-0}" == "1" ]]; then docker push "${image}"; fi
 done
