@@ -56,7 +56,7 @@ export function RefundDialog({ payment, open, onClose }: RefundDialogProps) {
     }
 
     refundMutation.mutate({
-      paymentId: payment.id,
+      id: payment.id,
       data: {
         amountMinor: Math.round(parseFloat(refundAmount) * 100),
         reason: reason || 'Merchant-initiated refund',
@@ -81,26 +81,26 @@ export function RefundDialog({ payment, open, onClose }: RefundDialogProps) {
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Payment ID:</span>
+              <span className="text-slate-600">Payment ID:</span>
               <span className="font-mono font-medium">{payment.id}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Original Amount:</span>
+              <span className="text-slate-600">Original Amount:</span>
               <span className="font-medium">
                 {formatCurrency(payment.amountMinor, payment.currency)}
               </span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Captured Amount:</span>
+              <span className="text-slate-600">Captured Amount:</span>
               <span className="font-medium">
                 {formatCurrency(payment.capturedMinor || payment.amountMinor, payment.currency)}
               </span>
             </div>
-            {payment.refundedMinor > 0 && (
+            {(payment.refundedMinor ?? 0) > 0 && (
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Already Refunded:</span>
+                <span className="text-slate-600">Already Refunded:</span>
                 <span className="font-medium text-red-600">
-                  {formatCurrency(payment.refundedMinor, payment.currency)}
+                  {formatCurrency(payment.refundedMinor ?? 0, payment.currency)}
                 </span>
               </div>
             )}
@@ -108,7 +108,7 @@ export function RefundDialog({ payment, open, onClose }: RefundDialogProps) {
 
           <div className="border-t pt-4 space-y-4">
             <div>
-              <label htmlFor="refundAmount" className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label htmlFor="refundAmount" className="block text-sm font-medium text-slate-700 mb-1.5">
                 Refund Amount ({payment.currency})
               </label>
               <div className="flex gap-2">
@@ -141,7 +141,7 @@ export function RefundDialog({ payment, open, onClose }: RefundDialogProps) {
             </div>
 
             <div>
-              <label htmlFor="reason" className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label htmlFor="reason" className="block text-sm font-medium text-slate-700 mb-1.5">
                 Reason (Optional)
               </label>
               <Input

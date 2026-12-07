@@ -1,102 +1,191 @@
-import { Header } from '@/components/layout/Header';
-import { Card, CardContent, Badge, Button } from '@fincore/ui';
+'use client';
+
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { Ban, CheckCircle2, Search, Store } from 'lucide-react';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  NativeSelect,
+  PageHeader,
+  StatsCard,
+  type ColumnDef,
+} from '@fincore/ui';
+import { useActivateMerchant, useAdminMerchants, useSuspendMerchant } from '@fincore/api-client/hooks';
+import type { MerchantListItem } from '@fincore/types';
+import { formatCurrency, formatDate } from '@fincore/utils';
+import { adminApi } from '@/lib/api';
+
+const STATUS_VARIANT = { ACTIVE: 'completed', SUSPENDED: 'failed', INACTIVE: 'canceled' } as const;
 
 export default function MerchantsPage() {
-  // TODO: Fetch from API
-  const merchants = [
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [suspending, setSuspending] = useState<MerchantListItem | null>(null);
+  const [reason, setReason] = useState('');
+
+  const { data: merchants = [], isLoading, error } = useAdminMerchants(adminApi, { status: status || undefined });
+  const suspend = useSuspendMerchant(adminApi, {
+    onSuccess: () => {
+      toast.success('Merchant suspended. New payments are blocked.');
+      setSuspending(null);
+      setReason('');
+    },
+    onError: (e) => toast.error(e.message || 'Could not suspend the merchant'),
+  });
+  const activate = useActivateMerchant(adminApi, {
+    onSuccess: () => toast.success('Merchant reactivated'),
+    onError: (e) => toast.error(e.message || 'Could not reactivate the merchant'),
+  });
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q
+      ? merchants.filter((m) => [m.name, m.id, m.country].some((v) => v?.toLowerCase().includes(q)))
+      : merchants;
+  }, [merchants, search]);
+
+  const active = merchants.filter((m) => m.status === 'ACTIVE').length;
+  const suspended = merchants.filter((m) => m.status === 'SUSPENDED').length;
+
+  const columns: ColumnDef<MerchantListItem>[] = [
     {
-      id: 'mer_abc123',
-      name: 'Example Business Ltd',
-      email: 'merchant@example.com',
-      status: 'ACTIVE',
-      balance: 450000,
-      currency: 'KES',
-      transactionCount: 142,
-      createdAt: '2026-01-15T10:00:00Z',
+      id: 'name',
+      accessorKey: 'name',
+      header: 'Merchant',
+      sortable: true,
+      cell: (_v, m) => (
+        <div className="min-w-0">
+          <p className="font-medium text-slate-900">{m.name}</p>
+          <p className="font-mono text-xs text-slate-500">{m.id}</p>
+        </div>
+      ),
+    },
+    { id: 'country', accessorKey: 'country', header: 'Country', sortable: true },
+    {
+      id: 'totalRevenue',
+      accessorKey: 'totalRevenue',
+      header: 'Captured volume',
+      sortable: true,
+      cell: (_v, m) => <span className="font-medium tabular-nums">{formatCurrency(m.totalRevenue, m.settlementCurrency)}</span>,
     },
     {
-      id: 'mer_def456',
-      name: 'Tech Startup Inc',
-      email: 'startup@tech.com',
-      status: 'ACTIVE',
-      balance: 1200000,
-      currency: 'KES',
-      transactionCount: 356,
-      createdAt: '2026-02-01T14:00:00Z',
+      id: 'transactionCount',
+      accessorKey: 'transactionCount',
+      header: 'Payments',
+      sortable: true,
+      cell: (_v, m) => <span className="tabular-nums">{m.transactionCount.toLocaleString()}</span>,
+    },
+    {
+      id: 'status',
+      accessorKey: 'status',
+      header: 'Status',
+      sortable: true,
+      cell: (_v, m) => (
+        <Badge variant={STATUS_VARIANT[m.status]} dot>
+          {m.status.charAt(0) + m.status.slice(1).toLowerCase()}
+        </Badge>
+      ),
+    },
+    {
+      id: 'createdAt',
+      accessorKey: 'createdAt',
+      header: 'Onboarded',
+      sortable: true,
+      cell: (_v, m) => <span className="text-slate-500">{formatDate(m.createdAt)}</span>,
+    },
+    {
+      id: 'actions',
+      header: '',
+      className: 'text-right',
+      cell: (_v, m) =>
+        m.status === 'SUSPENDED' ? (
+          <Button size="sm" variant="outline" loading={activate.isPending && activate.variables === m.id} onClick={() => activate.mutate(m.id)}>
+            <CheckCircle2 aria-hidden="true" />
+            Reactivate
+          </Button>
+        ) : (
+          <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setSuspending(m)}>
+            <Ban aria-hidden="true" />
+            Suspend
+          </Button>
+        ),
     },
   ];
 
-  const formatCurrency = (amountMinor: number, currency: string) => {
-    return `${(amountMinor / 100).toFixed(2)} ${currency}`;
-  };
-
   return (
-    <div className="flex flex-col h-full">
-      <Header title="Merchants" />
+    <div className="space-y-6">
+      <PageHeader title="Merchants" description="Every business on the platform, with captured volume and status." />
 
-      <div className="flex-1 p-6">
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="border-b border-gray-200 bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                      Merchant
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                      Balance
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                      Transactions
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                      Status
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                      Created
-                    </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {merchants.map((merchant) => (
-                    <tr key={merchant.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4">
-                        <div className="font-medium">{merchant.name}</div>
-                        <div className="text-sm text-gray-500">{merchant.email}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium">
-                          {formatCurrency(merchant.balance, merchant.currency)}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm">{merchant.transactionCount}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <Badge variant="completed">{merchant.status}</Badge>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-500">
-                          {new Date(merchant.createdAt).toLocaleDateString()}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
-                        <Button variant="ghost" size="sm">
-                          View
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatsCard title="Merchants" value={merchants.length} icon={<Store />} loading={isLoading} />
+        <StatsCard title="Active" value={active} subtitle="Can take payments" loading={isLoading} />
+        <StatsCard title="Suspended" value={suspended} subtitle="Payments blocked" loading={isLoading} />
       </div>
+
+      {error ? (
+        <Alert variant="error" title="Merchants could not be loaded">Try again in a moment.</Alert>
+      ) : (
+        <Card>
+          <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row">
+            <div className="flex-1">
+              <Input
+                aria-label="Search merchants"
+                placeholder="Search by name, ID or country"
+                leading={<Search />}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <div className="sm:w-48">
+              <NativeSelect aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="">All statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="SUSPENDED">Suspended</option>
+              </NativeSelect>
+            </div>
+          </div>
+          <DataTable columns={columns} data={filtered} loading={isLoading} emptyMessage="No merchants match these filters" />
+        </Card>
+      )}
+
+      <Dialog open={!!suspending} onOpenChange={(open) => !open && setSuspending(null)}>
+        <DialogContent className="sm:max-w-md">
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (suspending && reason.trim()) suspend.mutate({ merchantId: suspending.id, reason: reason.trim() });
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>Suspend {suspending?.name}?</DialogTitle>
+              <DialogDescription>
+                New payments will be declined until the merchant is reactivated. Existing balances and payouts are unaffected.
+              </DialogDescription>
+            </DialogHeader>
+            <Input label="Reason" placeholder="Recorded in the audit log" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setSuspending(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="danger" loading={suspend.isPending} disabled={!reason.trim()}>
+                Suspend merchant
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

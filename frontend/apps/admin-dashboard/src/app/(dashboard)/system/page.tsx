@@ -1,255 +1,75 @@
 'use client';
 
-import { Header } from '@/components/layout/Header';
-import { Card, CardContent, CardHeader, CardTitle, Badge, Skeleton } from '@fincore/ui';
+import { RefreshCw, Server } from 'lucide-react';
+import { Alert, Badge, Button, Card, PageHeader, Skeleton, cn } from '@fincore/ui';
 import { useSystemHealth } from '@fincore/api-client/hooks';
 import { adminApi } from '@/lib/api';
 
+const OVERALL = {
+  HEALTHY: { variant: 'success', title: 'All systems operational', text: 'Every service is responding.' },
+  DEGRADED: { variant: 'warning', title: 'Degraded', text: 'Some services are not responding. Payments that depend on them may fail.' },
+  DOWN: { variant: 'error', title: 'Platform down', text: 'No service is responding.' },
+} as const;
+
 export default function SystemHealthPage() {
-  const { data: health, isLoading, error } = useSystemHealth(adminApi);
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col h-full">
-        <Header title="System Health" />
-        <div className="flex-1 p-6 space-y-6">
-          {[1, 2, 3].map((i) => (
-            <Card key={i}>
-              <CardHeader>
-                <Skeleton className="h-6 w-48" />
-              </CardHeader>
-              <CardContent>
-                <Skeleton className="h-32 w-full" />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !health) {
-    return (
-      <div className="flex flex-col h-full">
-        <Header title="System Health" />
-        <div className="flex-1 p-6">
-          <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-red-600 text-center">
-                Failed to load system health data. Please try again.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  const getStatusVariant = (status: string) => {
-    return status === 'UP' || status === 'HEALTHY' ? 'completed' : 'failed';
-  };
-
-  const overallStatus = health.services?.every(s => s.status === 'UP' || s.status === 'HEALTHY')
-    ? 'All Systems Operational'
-    : 'Some Systems Down';
+  const { data: health, isLoading, error, refetch, isFetching, dataUpdatedAt } = useSystemHealth(adminApi, {
+    refetchInterval: 30_000,
+  });
+  const overall = health ? OVERALL[health.overallStatus] : null;
 
   return (
-    <div className="flex flex-col h-full">
-      <Header title="System Health" />
+    <div className="space-y-6">
+      <PageHeader
+        title="System health"
+        description={dataUpdatedAt ? `Checked ${new Date(dataUpdatedAt).toLocaleTimeString()} · refreshes every 30 seconds` : 'Live status of every backend service'}
+        actions={
+          <Button variant="outline" onClick={() => refetch()} loading={isFetching}>
+            {!isFetching && <RefreshCw aria-hidden="true" />}
+            Refresh
+          </Button>
+        }
+      />
 
-      <div className="flex-1 p-6 space-y-6">
-        {/* Overall Status */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              System Status
-              <Badge variant={health.services?.every(s => s.status === 'UP' || s.status === 'HEALTHY') ? 'completed' : 'failed'}>
-                {overallStatus}
-              </Badge>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-sm text-gray-600">
-              Last updated: {new Date().toLocaleString()}
-            </div>
-          </CardContent>
-        </Card>
+      {error && <Alert variant="error" title="Health could not be checked">The gateway did not respond.</Alert>}
+      {overall && (
+        <Alert variant={overall.variant} title={overall.title}>
+          {overall.text}
+        </Alert>
+      )}
 
-        {/* Microservices Status */}
-        {health.services && health.services.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Microservices</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {health.services.map((service) => (
-                  <div
-                    key={service.name}
-                    className="border border-gray-200 rounded-lg p-4 hover:border-platform-green transition-colors"
-                  >
-                    <div className="flex items-start justify-between">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {isLoading
+          ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-28" />)
+          : health?.services.map((s) => {
+              const up = s.status === 'UP';
+              return (
+                <Card key={s.name} className="p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={cn(
+                          'flex h-9 w-9 items-center justify-center rounded-lg',
+                          up ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
+                        )}
+                      >
+                        <Server className="size-4" aria-hidden="true" />
+                      </span>
                       <div>
-                        <div className="font-medium">{service.name}</div>
-                        <div className="text-sm text-gray-500">{service.type || 'Service'}</div>
+                        <p className="text-sm font-semibold text-slate-900">{s.name}</p>
+                        <p className="font-mono text-xs text-slate-500">{s.url.replace(/^https?:\/\//, '')}</p>
                       </div>
-                      <Badge variant={getStatusVariant(service.status)}>{service.status}</Badge>
                     </div>
-                    {service.details && (
-                      <div className="mt-3 text-xs text-gray-500">
-                        {service.details}
-                      </div>
-                    )}
+                    <Badge variant={up ? 'completed' : 'failed'} dot>
+                      {up ? 'Up' : 'Down'}
+                    </Badge>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Infrastructure - Show if we have the data */}
-        {health.infrastructure && health.infrastructure.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Infrastructure</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {health.infrastructure.map((infra) => (
-                <div
-                  key={infra.name}
-                  className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
-                >
-                  <div>
-                    <div className="font-medium">{infra.name}</div>
-                    <div className="text-sm text-gray-500">{infra.type}</div>
+                  <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
+                    <span>Response {s.responseTime ?? '—'} ms</span>
+                    <span>{new Date(s.lastChecked).toLocaleTimeString()}</span>
                   </div>
-                  <div className="flex items-center gap-4">
-                    {infra.type === 'Database' && (
-                      <div className="text-sm">
-                        <span className="text-gray-500">Connections:</span>{' '}
-                        <span className="font-medium">
-                          {infra.connections}/{infra.maxConnections}
-                        </span>
-                      </div>
-                    )}
-                    {infra.type === 'Cache' && (
-                      <div className="text-sm">
-                        <span className="text-gray-500">Memory:</span>{' '}
-                        <span className="font-medium">
-                          {infra.memory}/{infra.maxMemory}
-                        </span>
-                      </div>
-                    )}
-                    {infra.type === 'Message Queue' && (
-                      <div className="text-sm">
-                        <span className="text-gray-500">Topics/Partitions:</span>{' '}
-                        <span className="font-medium">
-                          {infra.topics}/{infra.partitions}
-                        </span>
-                      </div>
-                    )}
-                    <Badge variant={getStatusVariant(infra.status)}>{infra.status}</Badge>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Kafka Topics */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Kafka Topics</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="border-b border-gray-200 bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                      Topic
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                      Messages (24h)
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                      Consumer Lag
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                      Active Consumers
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {kafkaTopics.map((topic) => (
-                    <tr key={topic.name} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-mono font-medium">{topic.name}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm">{topic.messages.toLocaleString()}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div
-                          className={`text-sm ${topic.lag > 0 ? 'text-red-600 font-medium' : ''}`}
-                        >
-                          {topic.lag}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm">{topic.consumers}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <Badge variant={topic.lag === 0 ? 'completed' : 'pending'}>
-                          {topic.lag === 0 ? 'Healthy' : 'Lagging'}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Transactional Outbox Status */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Transactional Outbox</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-              <div className="border border-gray-200 rounded-lg p-4">
-                <div className="text-sm text-gray-600">Pending</div>
-                <div className="text-2xl font-semibold mt-1">{outboxStatus.pending}</div>
-              </div>
-              <div className="border border-gray-200 rounded-lg p-4">
-                <div className="text-sm text-gray-600">Processing</div>
-                <div className="text-2xl font-semibold mt-1">{outboxStatus.processing}</div>
-              </div>
-              <div className="border border-gray-200 rounded-lg p-4">
-                <div className="text-sm text-gray-600">Published (24h)</div>
-                <div className="text-2xl font-semibold mt-1 text-green-600">
-                  {outboxStatus.published}
-                </div>
-              </div>
-              <div className="border border-gray-200 rounded-lg p-4">
-                <div className="text-sm text-gray-600">Failed</div>
-                <div
-                  className={`text-2xl font-semibold mt-1 ${
-                    outboxStatus.failed > 0 ? 'text-red-600' : ''
-                  }`}
-                >
-                  {outboxStatus.failed}
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+                </Card>
+              );
+            })}
       </div>
     </div>
   );

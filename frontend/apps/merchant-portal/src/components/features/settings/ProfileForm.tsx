@@ -1,147 +1,141 @@
 'use client';
 
-import { Card, CardContent, Input, Button, Skeleton } from '@fincore/ui';
-import { useState, useEffect } from 'react';
-import { useProfile, useUpdateProfile } from '@fincore/api-client/hooks';
-import { settingsApi } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  Input,
+  Skeleton,
+} from '@fincore/ui';
+import { useChangePassword, useProfile, useUpdateProfile } from '@fincore/api-client/hooks';
+import { settingsApi } from '@/lib/api';
 
+/** The signed-in user's details and password. */
 export function ProfileForm() {
+  const { data: session } = useSession();
   const { data: profile, isLoading, error } = useProfile(settingsApi);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
 
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-  });
-
-  const updateProfileMutation = useUpdateProfile(settingsApi, {
-    onSuccess: () => {
-      toast.success('Profile updated successfully');
-    },
-    onError: (error: any) => {
-      toast.error(error.message || 'Failed to update profile');
-    },
-  });
-
-  // Update form when profile data loads
   useEffect(() => {
     if (profile) {
-      setFormData({
-        name: profile.name || '',
-        email: profile.email || '',
-        phone: profile.phone || '',
-      });
+      setName(profile.name);
+      setEmail(profile.email);
     }
   }, [profile]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateProfileMutation.mutate(formData);
-  };
+  const update = useUpdateProfile(settingsApi, {
+    onSuccess: () => toast.success('Profile updated'),
+    onError: (e) => toast.error(e.message || 'Could not update your profile'),
+  });
+  const changePassword = useChangePassword(settingsApi, {
+    onSuccess: () => {
+      toast.success('Password changed');
+      setCurrent('');
+      setNext('');
+      setConfirm('');
+    },
+    onError: (e) => toast.error(e.message || 'Could not change your password'),
+  });
 
-  const handleChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
+  if (isLoading) return <Skeleton className="h-72 w-full" />;
+  if (error || !profile) return <Alert variant="error">Your profile could not be loaded.</Alert>;
 
-  if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="pt-6">
-          <div className="space-y-6">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (error || !profile) {
-    return (
-      <Card>
-        <CardContent className="pt-6">
-          <p className="text-sm text-red-600">
-            Failed to load profile. Please try again.
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+  const dirty = name.trim() !== profile.name || email.trim().toLowerCase() !== profile.email;
+  const tooShort = next.length > 0 && next.length < 12;
+  const mismatch = confirm.length > 0 && confirm !== next;
 
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Input
-                label="Name"
-                value={formData.name}
-                onChange={(e) => handleChange('name', e.target.value)}
-                required
-              />
-            </div>
-
-            <Input
-              label="Email"
-              type="email"
-              value={formData.email}
-              onChange={(e) => handleChange('email', e.target.value)}
-              required
-            />
-
-            <Input
-              label="Phone"
-              type="tel"
-              value={formData.phone}
-              onChange={(e) => handleChange('phone', e.target.value)}
-              placeholder="+254700000000"
-            />
-
-            <div className="sm:col-span-2">
-              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-2">Account Information</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="text-gray-600">User ID:</span>
-                    <p className="font-mono font-medium">{profile.id}</p>
-                  </div>
-                  <div>
-                    <span className="text-gray-600">Role:</span>
-                    <p className="font-medium">{profile.role}</p>
-                  </div>
-                </div>
+    <div className="space-y-6">
+      <Card>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            update.mutate({ name: name.trim(), email: email.trim() });
+          }}
+        >
+          <CardHeader>
+            <CardTitle>Profile</CardTitle>
+            <CardDescription>Your name and sign-in email.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
+            <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <dl className="grid gap-4 rounded-lg bg-slate-50 p-4 text-sm sm:col-span-2 sm:grid-cols-3">
+              <div>
+                <dt className="text-slate-500">Role</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">{profile.role}</dd>
               </div>
-            </div>
-          </div>
+              <div>
+                <dt className="text-slate-500">Merchant ID</dt>
+                <dd className="mt-0.5 font-mono text-slate-900">{session?.user?.merchantId ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Legal entity</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">{profile.tenantId}</dd>
+              </div>
+            </dl>
+          </CardContent>
+          <CardFooter className="justify-end">
+            <Button type="submit" loading={update.isPending} disabled={!dirty || !name.trim()}>
+              Save profile
+            </Button>
+          </CardFooter>
+        </form>
+      </Card>
 
-          <div className="flex gap-2 pt-4 border-t border-gray-200">
+      <Card>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            changePassword.mutate({ currentPassword: current, newPassword: next });
+          }}
+        >
+          <CardHeader>
+            <CardTitle>Password</CardTitle>
+            <CardDescription>At least 12 characters. You stay signed in on this device.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-3">
+            <Input label="Current password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+            <Input
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              error={tooShort ? 'Use at least 12 characters' : undefined}
+            />
+            <Input
+              label="Confirm new password"
+              type="password"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              error={mismatch ? 'Passwords do not match' : undefined}
+            />
+          </CardContent>
+          <CardFooter className="justify-end">
             <Button
               type="submit"
-              disabled={updateProfileMutation.isPending}
+              loading={changePassword.isPending}
+              disabled={!current || next.length < 12 || next !== confirm}
             >
-              {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
+              Change password
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                if (profile) {
-                  setFormData({
-                    name: profile.name || '',
-                    email: profile.email || '',
-                    phone: profile.phone || '',
-                  });
-                }
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
+          </CardFooter>
         </form>
-      </CardContent>
-    </Card>
+      </Card>
+    </div>
   );
 }

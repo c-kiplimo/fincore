@@ -1,15 +1,13 @@
+import type { Metadata } from 'next';
+import { PageHeader } from '@fincore/ui';
 import { ProfileForm } from '@/components/features/settings/ProfileForm';
+
+export const metadata: Metadata = { title: 'Account' };
 
 export default function ProfilePage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold">Business Profile</h2>
-        <p className="text-sm text-gray-600">
-          Manage your business information and contact details
-        </p>
-      </div>
-
+    <div>
+      <PageHeader title="Account" description="Your profile and sign-in security." />
       <ProfileForm />
     </div>
   );

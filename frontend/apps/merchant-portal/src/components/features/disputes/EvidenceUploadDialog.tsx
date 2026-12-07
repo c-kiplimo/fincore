@@ -81,7 +81,6 @@ export function EvidenceUploadDialog({ dispute, open, onClose }: EvidenceUploadD
     }
 
     uploadMutation.mutate({
-      paymentId: dispute.paymentId,
       disputeId: dispute.id,
       file,
       description,
@@ -101,27 +100,27 @@ export function EvidenceUploadDialog({ dispute, open, onClose }: EvidenceUploadD
         <div className="space-y-4 py-4">
           <div className="space-y-2 pb-4 border-b">
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Dispute ID:</span>
+              <span className="text-slate-600">Dispute ID:</span>
               <span className="font-mono font-medium">{dispute.id}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Payment ID:</span>
+              <span className="text-slate-600">Payment ID:</span>
               <span className="font-mono font-medium">{dispute.paymentId}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Amount:</span>
+              <span className="text-slate-600">Amount:</span>
               <span className="font-medium">
                 {formatCurrency(dispute.amountMinor, dispute.currency)}
               </span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Reason:</span>
-              <span className="text-gray-900">{dispute.reason}</span>
+              <span className="text-slate-600">Reason:</span>
+              <span className="text-slate-900">{dispute.reason}</span>
             </div>
           </div>
 
           <div>
-            <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label htmlFor="description" className="block text-sm font-medium text-slate-700 mb-1.5">
               Evidence Description *
             </label>
             <Input
@@ -131,13 +130,13 @@ export function EvidenceUploadDialog({ dispute, open, onClose }: EvidenceUploadD
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               Provide a clear description of what this evidence proves
             </p>
           </div>
 
           <div>
-            <label htmlFor="file" className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label htmlFor="file" className="block text-sm font-medium text-slate-700 mb-1.5">
               Upload File *
             </label>
             <input
@@ -145,14 +144,14 @@ export function EvidenceUploadDialog({ dispute, open, onClose }: EvidenceUploadD
               type="file"
               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
               onChange={handleFileChange}
-              className="flex h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus:outline-none focus:ring-2 focus:ring-platform-green"
+              className="flex h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
             {file && (
-              <p className="text-xs text-gray-600 mt-1">
+              <p className="text-xs text-slate-600 mt-1">
                 Selected: {file.name} ({(file.size / 1024).toFixed(1)} KB)
               </p>
             )}
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               Accepted: PDF, JPG, PNG, DOC, DOCX (max 10MB)
             </p>
           </div>

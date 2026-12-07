@@ -26,7 +26,7 @@ export function RecentTransactions() {
         <CardContent>
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="border-b border-gray-100 pb-4">
+              <div key={i} className="border-b border-slate-100 pb-4">
                 <Skeleton className="h-5 w-48 mb-2" />
                 <Skeleton className="h-4 w-64" />
               </div>
@@ -52,7 +52,7 @@ export function RecentTransactions() {
     );
   }
 
-  const transactions = paymentsData.items || [];
+  const transactions = paymentsData.data || [];
 
   if (transactions.length === 0) {
     return (
@@ -61,7 +61,7 @@ export function RecentTransactions() {
           <CardTitle>Recent Transactions</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-gray-500 text-center py-8">
+          <p className="text-sm text-slate-500 text-center py-8">
             No transactions yet. Your recent payments will appear here.
           </p>
         </CardContent>
@@ -75,7 +75,7 @@ export function RecentTransactions() {
         <CardTitle>Recent Transactions</CardTitle>
         <Link
           href="/transactions"
-          className="text-sm font-medium text-platform-green hover:text-platform-green-dark"
+          className="text-sm font-medium text-brand-700 hover:text-brand-800"
         >
           View all →
         </Link>
@@ -85,7 +85,7 @@ export function RecentTransactions() {
           {transactions.map((txn) => (
             <div
               key={txn.id}
-              className="flex items-center justify-between border-b border-gray-100 pb-4 last:border-0 last:pb-0"
+              className="flex items-center justify-between border-b border-slate-100 pb-4 last:border-0 last:pb-0"
             >
               <div className="flex-1">
                 <div className="flex items-center gap-2">
@@ -94,7 +94,7 @@ export function RecentTransactions() {
                     {txn.status}
                   </Badge>
                 </div>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-slate-500 mt-1">
                   {txn.id} • {formatDateTime(txn.createdAt)}
                 </p>
               </div>

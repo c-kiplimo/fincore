@@ -1,5 +1,6 @@
 'use client';
 
+import { useSession } from 'next-auth/react';
 import { Card, CardContent, Badge, Skeleton } from '@fincore/ui';
 import { usePayouts } from '@fincore/api-client/hooks';
 import { formatCurrency, formatDateTime, getPayoutStatusVariant } from '@fincore/utils';
@@ -7,9 +8,14 @@ import { payoutsApi } from '@/lib/api';
 import type { PayoutStatus } from '@fincore/types';
 
 export function PayoutList() {
-  const { data: payoutsData, isLoading, error } = usePayouts(payoutsApi, {
-    pageSize: 50,
-  });
+  const { data: session } = useSession();
+  const merchantId = session?.user?.merchantId;
+
+  const { data: payoutsData, isLoading, error } = usePayouts(
+    payoutsApi,
+    { beneficiaryId: merchantId, pageSize: 50 },
+    { enabled: !!merchantId }
+  );
 
   const payouts = payoutsData?.items || [];
 
@@ -44,8 +50,8 @@ export function PayoutList() {
       <Card>
         <CardContent className="p-12">
           <div className="text-center">
-            <p className="text-gray-500">No payouts yet</p>
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="text-slate-500">No payouts yet</p>
+            <p className="text-sm text-slate-400 mt-1">
               Request a payout to transfer your available balance to your bank account
             </p>
           </div>
@@ -59,34 +65,34 @@ export function PayoutList() {
       <CardContent className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="border-b border-gray-200 bg-gray-50">
+            <thead className="border-b border-slate-200 bg-slate-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                   Payout ID
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                   Amount
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                   Fee
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                   Total
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                   Destination
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                   Status
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                   Date
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white divide-y divide-slate-200">
               {payouts.map((payout) => (
-                <tr key={payout.id} className="hover:bg-gray-50">
+                <tr key={payout.id} className="hover:bg-slate-50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-mono font-medium">
                       {payout.id}
@@ -98,7 +104,7 @@ export function PayoutList() {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-slate-500">
                       {formatCurrency(payout.feeMinor || 0, payout.currency)}
                     </div>
                   </td>
@@ -108,10 +114,10 @@ export function PayoutList() {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">
+                    <div className="text-sm text-slate-900">
                       {payout.destinationType || 'BANK'}
                     </div>
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-slate-500">
                       {payout.destinationAccount || 'N/A'}
                     </div>
                   </td>
@@ -121,7 +127,7 @@ export function PayoutList() {
                     </Badge>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-slate-500">
                       {formatDateTime(payout.createdAt)}
                     </div>
                   </td>

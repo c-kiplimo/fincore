@@ -1,5 +1,6 @@
 'use client';
 
+import { useSession } from 'next-auth/react';
 import { useState } from 'react';
 import { Card, CardContent, Badge, Button, Skeleton } from '@fincore/ui';
 import { useDisputes } from '@fincore/api-client/hooks';
@@ -11,11 +12,14 @@ import type { Dispute, DisputeStatus } from '@fincore/types';
 export function DisputeList() {
   const [uploadingEvidence, setUploadingEvidence] = useState<Dispute | null>(null);
 
-  const { data: disputesData, isLoading, error } = useDisputes(disputesApi, {
-    pageSize: 50,
-  });
+  const { data: session } = useSession();
+  const merchantId = session?.user?.merchantId;
 
-  const disputes = disputesData?.items || [];
+  const { data: disputes = [], isLoading, error } = useDisputes(
+    disputesApi,
+    { merchantId, pageSize: 50 },
+    { enabled: !!merchantId }
+  );
 
   if (isLoading) {
     return (
@@ -48,8 +52,8 @@ export function DisputeList() {
       <Card>
         <CardContent className="p-12">
           <div className="text-center">
-            <p className="text-gray-500">No disputes found</p>
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="text-slate-500">No disputes found</p>
+            <p className="text-sm text-slate-400 mt-1">
               Disputes will appear here when customers raise chargebacks
             </p>
           </div>
@@ -64,39 +68,39 @@ export function DisputeList() {
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="border-b border-gray-200 bg-gray-50">
+              <thead className="border-b border-slate-200 bg-slate-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Dispute ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Payment ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Amount
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Fee
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Reason
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">
                     Date
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-slate-200">
                 {disputes.map((dispute) => (
                   <tr
                     key={dispute.id}
-                    className="hover:bg-gray-50"
+                    className="hover:bg-slate-50"
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-mono font-medium">
@@ -104,7 +108,7 @@ export function DisputeList() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-mono text-gray-600">
+                      <div className="text-sm font-mono text-slate-600">
                         {dispute.paymentId}
                       </div>
                     </td>
@@ -119,7 +123,7 @@ export function DisputeList() {
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900 max-w-xs truncate">
+                      <div className="text-sm text-slate-900 max-w-xs truncate">
                         {dispute.reason}
                       </div>
                     </td>
@@ -129,7 +133,7 @@ export function DisputeList() {
                       </Badge>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-500">
+                      <div className="text-sm text-slate-500">
                         {formatDateTime(dispute.createdAt)}
                       </div>
                     </td>

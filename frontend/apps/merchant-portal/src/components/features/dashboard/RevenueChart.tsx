@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, Skeleton } from '@fincore/ui';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -12,15 +12,20 @@ export function RevenueChart() {
   const { data: session } = useSession();
   const merchantId = session?.user?.merchantId;
 
-  // Fetch last 7 days of payments
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  // Fetch last 7 days of payments. Computed once and truncated to midnight:
+  // this value is part of the query key, so it must not change between renders.
+  const [startDate] = useState(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - 7);
+    date.setHours(0, 0, 0, 0);
+    return date.toISOString();
+  });
 
   const { data: paymentsData, isLoading, error } = usePayments(
     paymentsApi,
     {
       merchantId,
-      startDate: sevenDaysAgo.toISOString(),
+      startDate,
       pageSize: 1000 // Get all payments from last 7 days
     },
     { enabled: !!merchantId }
@@ -28,7 +33,7 @@ export function RevenueChart() {
 
   // Aggregate payments by date
   const chartData = useMemo(() => {
-    if (!paymentsData?.items) return [];
+    if (!paymentsData?.data) return [];
 
     // Create map of date -> total revenue
     const revenueByDate = new Map<string, number>();
@@ -42,10 +47,10 @@ export function RevenueChart() {
     }
 
     // Sum up captured/succeeded payments
-    paymentsData.items.forEach((payment) => {
+    paymentsData.data.forEach((payment) => {
       if (
         payment.status === PaymentStatus.CAPTURED ||
-        payment.status === 'SUCCEEDED'
+        payment.status === PaymentStatus.PARTIALLY_REFUNDED
       ) {
         const dateKey = payment.createdAt.split('T')[0];
         const currentAmount = revenueByDate.get(dateKey) || 0;
@@ -62,7 +67,7 @@ export function RevenueChart() {
       }));
   }, [paymentsData]);
 
-  const currency = paymentsData?.items?.[0]?.currency || 'KES';
+  const currency = paymentsData?.data?.[0]?.currency || 'KES';
 
   if (isLoading) {
     return (
@@ -104,15 +109,15 @@ export function RevenueChart() {
         <div className="h-[300px]">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
               <XAxis
                 dataKey="date"
-                stroke="#6B7280"
+                stroke="#94A3B8"
                 fontSize={12}
                 tickLine={false}
               />
               <YAxis
-                stroke="#6B7280"
+                stroke="#94A3B8"
                 fontSize={12}
                 tickLine={false}
                 tickFormatter={(value) => `${value}`}
@@ -121,9 +126,9 @@ export function RevenueChart() {
                 content={({ active, payload }) => {
                   if (active && payload && payload.length) {
                     return (
-                      <div className="rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
+                      <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
                         <p className="text-sm font-medium">{payload[0].payload.date}</p>
-                        <p className="text-sm text-gray-600">
+                        <p className="text-sm text-slate-600">
                           Revenue: {(payload[0].value as number).toFixed(2)} {currency}
                         </p>
                       </div>
@@ -135,9 +140,9 @@ export function RevenueChart() {
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="#00D395"
+                stroke="#059669"
                 strokeWidth={2}
-                dot={{ fill: '#00D395', r: 4 }}
+                dot={false}
                 activeDot={{ r: 6 }}
               />
             </LineChart>
