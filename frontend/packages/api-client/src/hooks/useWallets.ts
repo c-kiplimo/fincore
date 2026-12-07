@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient, type UseQueryOptions, type UseMutationOptions } from '@tanstack/react-query';
-import type { Wallet, Individual, Transfer, CreateWalletRequest, TopUpRequest, TransferRequest, RegisterIndividualRequest } from '@fincore/types';
+import type { Wallet, Individual, Transfer, CreateWalletRequest, TopUpRequest, TransferRequest, RegisterIndividualRequest, WithdrawRequest, Payout, WalletPaymentRequest } from '@fincore/types';
 import type { WalletsApi } from '../wallets';
 
 export const walletKeys = {
@@ -105,6 +105,7 @@ export function useTopUp(
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: walletKeys.detail(variables.walletId) });
       queryClient.invalidateQueries({ queryKey: walletKeys.transfers(variables.walletId) });
+      queryClient.invalidateQueries({ queryKey: walletKeys.lists() });
     },
     ...options,
   });
@@ -123,6 +124,41 @@ export function useTransfer(
       queryClient.invalidateQueries({ queryKey: walletKeys.detail(variables.toWalletId) });
       queryClient.invalidateQueries({ queryKey: walletKeys.transfers(variables.fromWalletId) });
       queryClient.invalidateQueries({ queryKey: walletKeys.transfers(variables.toWalletId) });
+      queryClient.invalidateQueries({ queryKey: walletKeys.lists() });
+    },
+    ...options,
+  });
+}
+
+export function useWithdraw(
+  api: WalletsApi,
+  options?: UseMutationOptions<Payout, Error, { walletId: string; data: WithdrawRequest }>
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ walletId, data }) => api.withdraw(walletId, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: walletKeys.detail(variables.walletId) });
+      queryClient.invalidateQueries({ queryKey: walletKeys.transfers(variables.walletId) });
+      queryClient.invalidateQueries({ queryKey: walletKeys.lists() });
+    },
+    ...options,
+  });
+}
+
+export function usePayMerchant(
+  api: WalletsApi,
+  options?: UseMutationOptions<Transfer, Error, WalletPaymentRequest>
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: WalletPaymentRequest) => api.payMerchant(data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: walletKeys.detail(variables.walletId) });
+      queryClient.invalidateQueries({ queryKey: walletKeys.transfers(variables.walletId) });
+      queryClient.invalidateQueries({ queryKey: walletKeys.lists() });
     },
     ...options,
   });

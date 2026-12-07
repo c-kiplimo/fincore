@@ -3,11 +3,9 @@ import type {
   PaymentIntent,
   CreatePaymentRequest,
   RefundRequest,
-  Dispute,
-  DisputeStatus,
   PaginatedResponse,
 } from '@fincore/types';
-import { withIdempotency } from './client';
+import { withIdempotency, paginate } from './client';
 
 export interface ListPaymentsParams {
   page?: number;
@@ -53,11 +51,19 @@ export class PaymentsApi {
   async listPaymentIntents(
     params?: ListPaymentsParams
   ): Promise<PaginatedResponse<PaymentIntent>> {
-    const response = await this.client.get<PaginatedResponse<PaymentIntent>>(
-      '/v1/payment-intents',
-      { params }
+    const { page, pageSize, status, startDate, endDate, merchantId } = params ?? {};
+    // The backend lists every intent for a merchant; filter and page on the client.
+    const response = await this.client.get<PaymentIntent[]>('/v1/payment-intents', {
+      params: { merchantId },
+    });
+    const items = (response.data ?? []).filter(
+      (p) =>
+        (!status || p.status === status) &&
+        // Compare calendar days so an endDate of today still includes today's payments.
+        (!startDate || p.createdAt.slice(0, 10) >= startDate.slice(0, 10)) &&
+        (!endDate || p.createdAt.slice(0, 10) <= endDate.slice(0, 10))
     );
-    return response.data;
+    return paginate(items, page, pageSize);
   }
 
   /**
@@ -95,52 +101,6 @@ export class PaymentsApi {
       `/v1/payment-intents/${id}/refund`,
       data || {},
       withIdempotency()
-    );
-    return response.data;
-  }
-
-  /**
-   * Open a dispute/chargeback for a payment
-   */
-  async openDispute(
-    paymentId: string,
-    reason: string
-  ): Promise<Dispute> {
-    const response = await this.client.post<Dispute>(
-      `/v1/payment-intents/${paymentId}/disputes`,
-      { reason },
-      withIdempotency()
-    );
-    return response.data;
-  }
-
-  /**
-   * Resolve a dispute (won/lost)
-   */
-  async resolveDispute(
-    paymentId: string,
-    disputeId: string,
-    outcome: DisputeStatus.WON | DisputeStatus.LOST
-  ): Promise<Dispute> {
-    const response = await this.client.post<Dispute>(
-      `/v1/payment-intents/${paymentId}/disputes/${disputeId}/resolve`,
-      { outcome },
-      withIdempotency()
-    );
-    return response.data;
-  }
-
-  /**
-   * List all disputes
-   */
-  async listDisputes(params?: {
-    page?: number;
-    pageSize?: number;
-    status?: string;
-  }): Promise<PaginatedResponse<Dispute>> {
-    const response = await this.client.get<PaginatedResponse<Dispute>>(
-      '/v1/disputes',
-      { params }
     );
     return response.data;
   }

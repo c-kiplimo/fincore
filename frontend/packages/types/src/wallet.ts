@@ -10,8 +10,9 @@ export interface Wallet {
   kind: 'MAIN' | 'SAVINGS';
   ledgerAccount: string;
   status: 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
+  /** Spendable balance (backend: availableMinor). */
   balanceMinor: number;
-  createdAt: string;
+  createdAt?: string;
 }
 
 export interface Individual {
@@ -19,7 +20,7 @@ export interface Individual {
   entityId: string;
   name: string;
   country: string;
-  createdAt: string;
+  createdAt?: string;
 }
 
 export interface Transfer {
@@ -72,4 +73,11 @@ export interface RegisterIndividualRequest {
   name: string;
   country: string;
   mainCurrency: string;
+}
+
+export interface WithdrawRequest {
+  amountMinor: number;
+  destinationType: 'BANK' | 'MOBILE_MONEY';
+  /** Bank account number or mobile-money phone number. */
+  destinationAccount: string;
 }

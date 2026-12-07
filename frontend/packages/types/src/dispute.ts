@@ -4,12 +4,16 @@
 
 export type DisputeStatus = 'OPEN' | 'PENDING' | 'WON' | 'LOST' | 'RESOLVED' | 'CLOSED';
 
+/** Mirrors payments-service `Dispute`: a chargeback against a payment intent. */
 export interface Dispute {
   id: string;
-  paymentIntentId: string;
-  merchantId: string;
+  /** The disputed payment intent. */
+  paymentId: string;
+  merchantId?: string;
   amountMinor: number;
-  currency: string;
+  /** Chargeback fee charged to the merchant. */
+  feeMinor: number;
+  currency?: string;
   reason: string;
   status: DisputeStatus;
   evidenceUrl?: string;

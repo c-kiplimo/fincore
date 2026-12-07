@@ -2,8 +2,8 @@
  * Report types
  */
 
-export type ReportType = 'TRANSACTIONS' | 'PAYOUTS' | 'REVENUE' | 'TAX' | 'RECONCILIATION';
-export type ReportFormat = 'CSV' | 'PDF' | 'EXCEL';
+export type ReportType = 'TRANSACTIONS' | 'REVENUE' | 'TAX' | 'DISPUTES';
+export type ReportFormat = 'CSV';
 export type ReportStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
 
 export interface Report {
@@ -11,9 +11,10 @@ export interface Report {
   type: ReportType;
   format: ReportFormat;
   status: ReportStatus;
+  merchantId?: string | null;
   startDate: string;
   endDate: string;
-  fileUrl?: string;
+  rowCount?: number;
   errorMessage?: string;
   createdAt: string;
   completedAt?: string;
@@ -21,8 +22,9 @@ export interface Report {
 
 export interface GenerateReportRequest {
   type: ReportType;
-  format: ReportFormat;
+  format?: ReportFormat;
   startDate: string;
   endDate: string;
-  filters?: Record<string, any>;
+  /** Administrators only: limit a platform report to one merchant. */
+  merchantId?: string;
 }

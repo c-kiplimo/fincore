@@ -57,24 +57,5 @@ export interface CreatePaymentRequest {
 
 export interface RefundRequest {
   amountMinor?: number; // Partial refund if specified
-}
-
-export interface Dispute {
-  id: string;
-  paymentId: string;
-  entityId: string;
-  merchantId: string;
-  amountMinor: number;
-  feeMinor: number;
-  currency: string;
-  reason: string;
-  status: DisputeStatus;
-  resolvedAt?: string;
-  createdAt: string;
-}
-
-export enum DisputeStatus {
-  OPEN = 'OPEN',
-  WON = 'WON',
-  LOST = 'LOST',
+  reason?: string;
 }

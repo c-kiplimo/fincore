@@ -7,4 +7,4 @@ export * from './disputes';
 export * from './reports';
 export * from './settings';
 export * from './admin';
-export * from './hooks';
+export * from './websocket';

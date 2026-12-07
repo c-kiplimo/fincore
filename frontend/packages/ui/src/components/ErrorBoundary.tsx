@@ -47,8 +47,8 @@ function DefaultErrorFallback({ error, reset }: { error: Error; reset: () => voi
   return (
     <div className="flex min-h-[400px] flex-col items-center justify-center p-8 text-center">
       <div className="mb-4 text-4xl">⚠️</div>
-      <h2 className="mb-2 text-xl font-semibold text-gray-900">Something went wrong</h2>
-      <p className="mb-4 max-w-md text-sm text-gray-600">{error.message}</p>
+      <h2 className="mb-2 text-xl font-semibold text-slate-900">Something went wrong</h2>
+      <p className="mb-4 max-w-md text-sm text-slate-600">{error.message}</p>
       <Button onClick={reset}>Try again</Button>
     </div>
   );

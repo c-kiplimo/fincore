@@ -1,3 +1,4 @@
+import { toMerchant } from './normalize';
 import type { AxiosInstance } from 'axios';
 import type { Merchant, PaginatedResponse } from '@fincore/types';
 
@@ -32,17 +33,17 @@ export class MerchantsApi {
 
   async onboardMerchant(data: OnboardMerchantRequest): Promise<Merchant> {
     const response = await this.client.post<Merchant>('/v1/merchants', { payload: data });
-    return response.data;
+    return toMerchant(response.data);
   }
 
   async getMerchant(merchantId: string): Promise<Merchant> {
     const response = await this.client.get<Merchant>(`/v1/merchants/${merchantId}`);
-    return response.data;
+    return toMerchant(response.data);
   }
 
   async listMerchants(params: ListMerchantsParams): Promise<Merchant[]> {
     const response = await this.client.get<Merchant[]>('/v1/merchants', { params });
-    return response.data;
+    return response.data.map(toMerchant);
   }
 
   async getMerchantBalances(merchantId: string): Promise<MerchantBalances> {

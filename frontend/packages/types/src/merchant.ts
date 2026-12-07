@@ -7,35 +7,23 @@ export interface Merchant {
   id: string;
   entityId: string;
   name: string;
-  email: string;
-  businessType: string;
+  email?: string;
+  businessType?: string;
   country: string;
+  /** Settlement currency (backend: settlementCurrency). */
   currency: string;
-  ledgerAccount: string;
+  settlementCurrency?: string;
+  reservePercentBp?: number;
+  reserveDays?: number;
+  ledgerAccount?: string;
   status: MerchantStatus;
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export enum MerchantStatus {
   ACTIVE = 'ACTIVE',
   SUSPENDED = 'SUSPENDED',
-  CLOSED = 'CLOSED',
-}
-
-export interface Wallet {
-  id: string;
-  entityId: string;
-  individualId: string;
-  currency: string;
-  ledgerAccount: string;
-  status: WalletStatus;
-  createdAt: string;
-}
-
-export enum WalletStatus {
-  ACTIVE = 'ACTIVE',
-  FROZEN = 'FROZEN',
   CLOSED = 'CLOSED',
 }
 
@@ -45,10 +33,4 @@ export interface MerchantBalance {
   availableMinor: number;
   pendingMinor: number;
   reserveMinor: number;
-}
-
-export interface WalletBalance {
-  walletId: string;
-  currency: string;
-  balanceMinor: number;
 }
